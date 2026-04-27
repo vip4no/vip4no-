@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>الأرقام والتصميم - البادي</title>
+<style>
+  /* === التنسيق المشترك === */
+  body { font-family: Tahoma, sans-serif; background: #2e2e2e; color: #ddd; padding: 20px; margin:0; scroll-behavior: smooth; }
+  .numbers-container, .design-container { background: #3a3a3a; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.7); max-width: 900px; margin:auto; transition: opacity 0.3s ease; }
+  .tab-btn { padding:10px 20px; margin:5px; border:none; border-radius:8px; cursor:pointer; background:#3498db; color:#fff; font-size:16px; }
+  .tab-btn.active { background:#1abc9c; }
+  .section { display: none; }
+  .section.active { display: block; }
+  input, select, button, textarea { padding:10px; margin:5px 0; font-size:15px; border-radius:6px; border:none; box-sizing:border-box; }
+  input, textarea { background:#555; color:#eee; width: 100%; }
+  
+  /* === تنسيقات إدارة الأرقام (التبويب الأول) === */
+  #quickSearchResult { display: none; position: fixed; top: 30%; left: 50%; transform: translate(-50%, -30%); background: #444; padding: 25px; border-radius: 20px; box-shadow: 0 15px 40px rgba(0,0,0,0.9); z-index: 9999; width: 90%; max-width: 420px; border: 3px solid #1abc9c; text-align: center; animation: slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+  @keyframes slideUp { from { opacity: 0; transform: translate(-50%, 0%); } to { opacity: 1; transform: translate(-50%, -30%); } }
+  .quick-num-row { font-size: 28px; font-weight: bold; color: #fff; margin: 20px 0; display: block; background: #222; padding: 15px; border-radius: 10px; line-height: 1.4; }
+  .highlight-green { color: #1abc9c; }
+  .highlight-yellow { color: #f1c40f; }
+  .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .quick-actions button { margin: 0; font-weight: bold; padding: 12px; }
+  .buttons { display:flex; gap:8px; flex-wrap: wrap; margin-bottom: 15px; }
+  .buttons button { flex:1; min-width: 110px; background:#2c3e50; color:#fff; cursor:pointer; font-size:13px; padding:8px; transition: 0.3s; }
+  .buttons button:hover { background: #34495e; }
+  .filter-bar { background: #444; padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #555; }
+  .filter-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .filter-row > * { flex: 1; min-width: 120px; }
+  .filter-actions { display: flex; gap: 8px; flex: 1; min-width: 250px; }
+  .filter-actions button { flex: 1; height: 42px; font-weight: bold; cursor: pointer; margin: 0; }
+  .copy-filtered-btn { background: #b2f2bb !important; color: #2b2b2b !important; border: 1px solid #96e0a1 !important; }
+  .reset-btn { background: #888 !important; color: #fff !important; }
+  .list-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
+  .list-group div { background: #4a4a4a; border-radius: 8px; padding: 10px; }
+  h3 { margin: 0 0 10px 0; color:#a0c4ff; font-size: 16px; border-bottom: 1px solid #555; }
+  ul { list-style:none; padding:0; }
+  li { background:#5c5c5c; margin:5px 0; padding:8px; border-radius:6px; display:flex; justify-content:space-between; align-items:center; font-size:14px; }
+  .actions { display: flex; gap: 4px; }
+  .actions button { width: auto; padding: 5px 8px; font-size: 12px; cursor: pointer; }
+  .copy-num-btn { background: #3498db; color: white; }
+  .copy-phone-btn { background: #25D366; color: white; }
+  .del-btn { background: #e74c3c; color: white; }
+  .reminder-btn { background: #f39c12 !important; color: #fff; font-weight: bold; width: 100%; margin: 15px 0; padding: 12px; font-size: 18px; cursor: pointer; border-radius: 8px; }
+  .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); }
+  .modal-content { background: #3a3a3a; margin: 10% auto; padding: 20px; width: 90%; max-width: 500px; border-radius: 12px; position: relative; border: 1px solid #f39c12; }
+  .close-modal { position: absolute; left: 15px; top: 10px; font-size: 24px; cursor: pointer; color: #ff6b6b; }
+  #reminderListDisplay { background: #2e2e2e; padding: 15px; border-radius: 8px; max-height: 300px; overflow-y: auto; margin: 15px 0; white-space: pre-line; line-height: 1.8; color: #f1c40f; font-weight: bold; }
+  .scroll-buttons { position: fixed; left: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 1000; }
+  .nav-btn { width: 50px; height: 50px; border-radius: 50%; background: #1abc9c; color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+  .search-float-btn { position: fixed; right: 20px; bottom: 140px; width: 60px; height: 60px; border-radius: 50%; background: #f1c40f; color: #2e2e2e; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; border: 3px solid #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 1000; }
+
+  /* === تنسيقات توليد اللوحات (التبويب الثاني) === */
+  #collage-container { position: relative; width: 100%; max-width: 500px; margin: 0 auto; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+  #bg-image { width: 100%; display: block; }
+  @font-face { font-family: 'FENumberFont'; src: url('https://raw.githack.com/vip4no/EF/d6621b9fe246ed6990255e0ea9eab2486d6dc335/FE-FONT.TTF') format('truetype'); }
+  @font-face { font-family: 'CustomArabicFont'; src: url('https://cdn.jsdelivr.net/gh/vip4no/harf/alfont_com_AlFont_com_arialbd.ttf') format('truetype'); }
+  .plate-entry { position: absolute; width: 100%; height: 8.5%; }
+  .plate-num, .plate-code, .plate-price { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #000; }
+  .plate-num { font-family: 'FENumberFont'; font-weight: 900; width: 30%; right: 10%; } 
+  .plate-code { width: 20%; left: 40%; line-height: 1; } 
+  .plate-price { font-family: Tahoma; font-weight: bold; width: 30%; left: 10%; } 
+  #entry-1 { top: 22.5%; } #num-1 { font-size: 34px; top: -23px; right: 47%; transform: translate(-50%, -50%) scale(1.00, 1.30); } #code-1 { font-size: 24px; top: -45px; left: 45%; -webkit-text-stroke: 1.5px #000;} #price-1 { font-size: 15px; top: 10px; left: 35%; color: #7E2217 }  
+  #entry-2 { top: 38.5%; } #num-2 { font-size: 34px; top: 3px; right: 47%; transform: translate(-50%, -50%) scale(1.00, 1.30); } #code-2 { font-size: 24px; top: -16px; left: 45%; -webkit-text-stroke: 1.5px #000;} #price-2 { font-size: 15px; top: 37px; left: 35%; color: #7E2217 }  
+  #entry-3 { top: 54.5%; } #num-3 { font-size: 34px; top: 31px; right: 47%; transform: translate(-50%, -50%) scale(1.00, 1.30); } #code-3 { font-size: 24px; top: 9px; left: 45%; -webkit-text-stroke: 1.5px #000;} #price-3 { font-size: 15px; top: 63px; left: 35%; color: #7E2217 }  
+  #entry-4 { top: 68.5%; } #num-4 { font-size: 34px; top: 65px; right: 47%; transform: translate(-50%, -50%) scale(1.00, 1.30); } #code-4 { font-size: 24px; top: 45px; left: 45%; -webkit-text-stroke: 1.5px #000;} #price-4 { font-size: 15px; top: 98px; left: 35%; color: #7E2217 }  
+  .ar-row { font-family: 'CustomArabicFont'; font-size: 1em; }
+  .en-row { font-family: 'FENumberFont'; font-size: 0.9em; margin-top: 2px; }
+  .collage-input-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 20px; }
+  .collage-input-group { background: #444; padding: 10px; border-radius: 8px; border: 1px solid #555; }
+  .collage-input-group input { width: 100%; padding: 8px; background: #2c2c2c; color: #fff; border: 1px solid #444; border-radius: 4px; }
+  .controls-design { text-align: center; margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .btn-download { background: #f39c12; padding: 12px 40px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: bold; font-size: 16px; }
+  .btn-clear { background: #ff6666; padding: 10px 30px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: bold; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="search-float-btn" onclick="quickFocusSearch()" title="بحث سريع">🔍</div>
+
+<div id="quickSearchResult">
+    <span style="float: left; cursor: pointer; color: #ff6b6b; font-size: 20px;" onclick="closeQuickSearch()">&times;</span>
+    <h2 style="margin: 0; font-size: 14px; color: #aaa;">رقم مطابق!</h2>
+    <div class="quick-num-row" id="qDisplay"></div>
+    <div class="quick-actions">
+        <button class="copy-num-btn" id="btnCopyNum">📋 نسخ التفاصيل</button>
+        <button class="copy-phone-btn" id="btnCopyPhone">📞 صاحب الرقم</button>
+        <button class="reset-btn" onclick="closeQuickSearch()">إغلاق</button>
+        <button class="del-btn" id="btnDeleteNum">✖ حذف</button>
+    </div>
+</div>
+
+<div class="scroll-buttons">
+    <button class="nav-btn" onclick="window.scrollTo(0, 0)">⬆</button>
+    <button class="nav-btn" style="background:#3498db" onclick="window.scrollTo(0, document.body.scrollHeight)">⬇</button>
+</div>
+
+<div id="reminderModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeReminder()">&times;</span>
+        <h2 style="color:#f39c12; text-align:center; margin-top:0;">تذكير الأرقام القديمة ⌛</h2>
+        <div id="reminderListDisplay"></div>
+        <button onclick="copyAndResetReminder()" style="background:#1abc9c; color:white; width:100%; padding:12px; font-weight:bold; cursor:pointer; border-radius:8px;">📋 نسخ الكل وتصفير العداد</button>
+    </div>
+</div>
+
+<div style="text-align:center; padding: 10px;">
+    <button class="tab-btn active" onclick="showTab('numbersTab', this)">الأرقام</button>
+    <button class="tab-btn" onclick="showTab('designTab', this)">التصميم</button>
+</div>
+
+<div class="section active numbers-container" id="numbersTab">
+    <h1>إدارة الأرقام - البادي</h1>
+    <input type="text" id="numberInput" placeholder="ألصق هنا للإضافة التلقائية..." oninput="handleAutoAdd(this)" />
+    <div class="buttons">
+        <button onclick="copyAll()">📋 نسخ الكل</button>
+        <button onclick="copyByCategory('ثنائية')">نسخ ثنـ2️⃣ــائي</button>
+        <button onclick="copyByCategory('ثلاثية')">نسخ ثـ3️⃣ــلاثـي</button>
+        <button onclick="copyByCategory('رباعية')">نسخ ربــ4️⃣ـاعـي</button>
+        <button onclick="copyByCategory('خماسية')">نسخ خمــ5️⃣ـاسـي</button>
+        <button onclick="copyByCategory('تجاري')">نسخ تجـ🔺ــاري</button>
+    </div>
+    <div class="filter-bar" id="searchArea">
+        <div class="filter-row">
+            <input type="text" id="searchInput" placeholder="ابحث بالرقم أو النمط (مثل xyxy)..." oninput="applyFilters()" />
+            <select id="categoryFilter" onchange="applyFilters()">
+                <option value="">جميع الفئات</option>
+                <option value="ثنائية">ثنائية</option>
+                <option value="ثلاثية">ثلاثية</option>
+                <option value="رباعية">رباعية</option>
+                <option value="خماسية">خماسية</option>
+                <option value="تجاري">تجاري</option>
+            </select>
+        </div>
+        <div class="filter-row" style="margin-top: 10px;">
+            <input type="number" id="minPrice" placeholder="أقل سعر" oninput="applyFilters()" />
+            <input type="number" id="maxPrice" placeholder="أعلى سعر" oninput="applyFilters()" />
+            <div class="filter-actions">
+                <button class="reset-btn" onclick="resetFilters()">تصفير</button>
+                <button class="copy-filtered-btn" onclick="copyFilteredResults()">نسخ 📄</button>
+            </div>
+        </div>
+    </div>
+    <div class="list-group" id="numbersList"></div>
+    <button class="reminder-btn" onclick="showReminder()">تذكير ⌛</button>
+    <div style="margin-top: 10px; background: #444; padding: 15px; border-radius: 10px; border: 1px solid #e74c3c;">
+        <h2 style="color:#ff6b6b; font-size:18px;">🔥 الحذف الجماعي السريع</h2>
+        <textarea id="bulkDeleteInput" rows="4" placeholder="ألصق الأرقام هنا (رقم في كل سطر)..."></textarea>
+        <button onclick="bulkDelete()" style="background:#e74c3c; color:white; font-weight:bold; cursor:pointer; width: 100%;">حذف الأرقام المطابقة فقط</button>
+    </div>
+</div>
+
+<div class="section design-container" id="designTab">
+    <h2 style="text-align:center;">مولّد لوحات البادي</h2>
+    <div class="collage-input-container">
+        <div class="collage-input-group"><label>اللوحة 1:</label><input type="text" class="collage-input" id="input-1" data-target="1" placeholder="مثال: 97079 د د 380"></div>
+        <div class="collage-input-group"><label>اللوحة 2:</label><input type="text" class="collage-input" id="input-2" data-target="2"></div>
+        <div class="collage-input-group"><label>اللوحة 3:</label><input type="text" class="collage-input" id="input-3" data-target="3"></div>
+        <div class="collage-input-group"><label>اللوحة 4:</label><input type="text" class="collage-input" id="input-4" data-target="4"></div>
+    </div>
+    <div id="collage-container">
+        <img id="bg-image" src="https://i.ibb.co/WWSb2yBF/Picsart-26-04-10-19-57-42-062.png" crossorigin="anonymous">
+        <div class="plate-entry" id="entry-1"><div class="plate-num" id="num-1"></div><div class="plate-code" id="code-1"></div><div class="plate-price" id="price-1"></div></div>
+        <div class="plate-entry" id="entry-2"><div class="plate-num" id="num-2"></div><div class="plate-code" id="code-2"></div><div class="plate-price" id="price-2"></div></div>
+        <div class="plate-entry" id="entry-3"><div class="plate-num" id="num-3"></div><div class="plate-code" id="code-3"></div><div class="plate-price" id="price-3"></div></div>
+        <div class="plate-entry" id="entry-4"><div class="plate-num" id="num-4"></div><div class="plate-code" id="code-4"></div><div class="plate-price" id="price-4"></div></div>
+    </div>
+    <div class="controls-design">
+        <button class="btn-download" onclick="downloadCollage()">📸 تحميل الصورة</button>
+        <button class="btn-clear" onclick="clearAllDesign()">🗑️ مسح الكل</button>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+    /* === منطق إدارة الأرقام === */
+    let numbers = [];
+    let currentReminderIDs = [];
+    let searchTimeout;
+
+    window.onload = function() {
+        const saved = localStorage.getItem('numbers');
+        if(saved) { 
+            numbers = JSON.parse(saved); 
+            numbers.forEach(n => {
+                if(!n.category) n.category = categorize(n.number, n.code);
+                n.pattern = getPattern(n.number.toString());
+            });
+            renderNumbers(); 
+        }
+    };
+
+    function saveNumbers() { localStorage.setItem('numbers', JSON.stringify(numbers)); }
+
+    function showTab(tabId, btn) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if(tabId === 'numbersTab') { document.querySelector('.search-float-btn').style.display = 'flex'; }
+        else { document.querySelector('.search-float-btn').style.display = 'none'; }
+    }
+
+    // تم تعديل هذه الدالة لتكون فوريّة بأقل مجهود برمجي
+    function quickFocusSearch() {
+        // 1. الانتقال للتبويب فوراً
+        showTab('numbersTab', document.querySelector('.tab-btn:first-child'));
+        
+        // 2. إغلاق أي نوافذ منبثقة مفتوحة
+        closeQuickSearch();
+
+        // 3. التركيز الفوري على حقل البحث (أهم خطوة لسرعة الموبايل)
+        const sInput = document.getElementById('searchInput');
+        sInput.focus();
+
+        // 4. تأجيل "تصفير القيم" و "إعادة الرسم" إلى حين استقرار الواجهة
+        requestAnimationFrame(() => {
+            sInput.value = '';
+            document.getElementById('categoryFilter').value = '';
+            document.getElementById('minPrice').value = '';
+            document.getElementById('maxPrice').value = '';
+            
+            // استخدام setTimeout بسيط لمنع الـ Lag
+            setTimeout(() => {
+               renderNumbers(); // تحديث القائمة بعد أن يكون الكيبورد قد ظهر فعلياً
+               window.scrollTo({ top: sInput.offsetTop - 100, behavior: 'smooth' });
+            }, 10);
+        });
+    }
+
+    function applyFilters() {
+        const query = document.getElementById('searchInput').value.trim().toLowerCase();
+        
+        if (query.length >= 1 && /^\d+$/.test(query)) {
+            const match = numbers.find(n => n.number.toString() === query);
+            if (match) { showQuickSearch(match); } else { closeQuickSearch(); }
+        } else { closeQuickSearch(); }
+
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            const catFilter = document.getElementById('categoryFilter').value;
+            const minP = parseFloat(document.getElementById('minPrice').value) || 0;
+            const maxP = parseFloat(document.getElementById('maxPrice').value) || Infinity;
+            renderNumbers(query, catFilter, minP, maxP);
+        }, 150); 
+    }
+
+    function showQuickSearch(item) {
+        const panel = document.getElementById('quickSearchResult');
+        const display = document.getElementById('qDisplay');
+        display.innerHTML = `<span class="highlight-green">${item.number}</span> ${item.code} <span class="highlight-yellow">${item.price}</span> ريال`;
+        document.getElementById('btnCopyNum').onclick = () => { copyText(`${item.number} ${item.code} ${item.price} ريال`); alert('تم نسخ تفاصيل الرقم'); };
+        document.getElementById('btnCopyPhone').onclick = () => { if(item.phone) { copyText(item.phone); alert('تم نسخ رقم الهاتف: ' + item.phone); } else { alert('لا يوجد رقم هاتف مسجل'); } };
+        document.getElementById('btnDeleteNum').onclick = () => { const idx = numbers.findIndex(n => n.addedAt === item.addedAt); if(confirm('هل أنت متأكد من حذف هذا الرقم؟')) { deleteItem(idx); closeQuickSearch(); } };
+        panel.style.display = 'block';
+        document.getElementById('numbersTab').style.opacity = "0.4";
+    }
+
+    function closeQuickSearch() {
+        document.getElementById('quickSearchResult').style.display = 'none';
+        document.getElementById('numbersTab').style.opacity = "1";
+    }
+
+    function renderNumbers(query = '', catF = '', minP = 0, maxP = Infinity) {
+        const container = document.getElementById('numbersList');
+        container.textContent = ''; 
+        const fragment = document.createDocumentFragment();
+        const cats = ['تجاري', 'ثنائية', 'ثلاثية', 'رباعية', 'خماسية'];
+        
+        cats.forEach(cat => {
+            if (catF && cat !== catF) return;
+            const items = numbers.filter(n => {
+                const isCat = (n.category || categorize(n.number, n.code)) === cat;
+                const priceNum = parseFloat(n.price);
+                
+                let matchesSearch = false;
+                if (!query) {
+                    matchesSearch = true;
+                } else if (/^[xyz0-9]+$/i.test(query)) {
+                    if (/[xyz]/i.test(query)) {
+                        matchesSearch = (n.pattern && n.pattern === query);
+                    } else {
+                        matchesSearch = n.number.toString().includes(query);
+                    }
+                } else {
+                    matchesSearch = n.full.toLowerCase().includes(query);
+                }
+
+                return isCat && matchesSearch && (priceNum >= minP && priceNum <= maxP);
+            });
+
+            if (items.length > 0) {
+                items.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+                const div = document.createElement('div');
+                div.innerHTML = `<h3>${cat} (${items.length})</h3><ul></ul>`;
+                const ul = div.querySelector('ul');
+                items.forEach(item => {
+                    const realIdx = numbers.findIndex(n => n.addedAt === item.addedAt);
+                    const li = document.createElement('li');
+                    li.innerHTML = `<span>${item.number} ${item.code} | <b>${item.price}</b></span>
+                        <div class="actions">
+                            <button class="copy-num-btn" onclick="copyText('${item.number} ${item.code} ${item.price} ريال')">📋</button>
+                            ${item.phone ? `<button class="copy-phone-btn" onclick="copyText('${item.phone}')">📞</button>` : ''}
+                            <button class="del-btn" onclick="deleteItem(${realIdx})">✖</button>
+                        </div>`;
+                    ul.appendChild(li);
+                });
+                fragment.appendChild(div);
+            }
+        });
+        container.appendChild(fragment);
+    }
+
+    function categorize(num, code) {
+        if (code && code.includes('تجاري')) return 'تجاري';
+        const len = num.toString().length;
+        if (len === 2) return 'ثنائية'; if (len === 3) return 'ثلاثية';
+        if (len === 4) return 'رباعية'; if (len === 5) return 'خماسية';
+        return 'أخرى';
+    }
+
+    function getPattern(numStr) {
+        let map = {}; 
+        let result = ""; 
+        let currentLetterIdx = 0;
+        let letters = ['x', 'y', 'z', 'w', 'v'];
+
+        for (let char of numStr) {
+            if (char === '0' || char === '1') {
+                result += char;
+            } else {
+                if (!map[char]) {
+                    map[char] = letters[currentLetterIdx];
+                    currentLetterIdx++;
+                }
+                result += map[char];
+            }
+        }
+        return result;
+    }
+
+    function copyText(txt) {
+        const temp = document.createElement('textarea');
+        temp.value = txt; document.body.appendChild(temp);
+        temp.select(); document.execCommand('copy');
+        document.body.removeChild(temp);
+    }
+
+    function deleteItem(i) { numbers.splice(i, 1); saveNumbers(); renderNumbers(); }
+
+    function handleAutoAdd(input) {
+        let val = input.value.trim();
+        if (val.includes('==') || val.split(/\s+/).length >= 3) {
+            const parsed = parseEntry(val);
+            if (parsed) {
+                parsed.category = categorize(parsed.number, parsed.code);
+                parsed.pattern = getPattern(parsed.number.toString());
+                numbers = numbers.filter(n => !(n.number === parsed.number && n.code === parsed.code));
+                numbers.push(parsed); saveNumbers(); applyFilters(); input.value = '';
+            }
+        }
+    }
+
+    function parseEntry(text) {
+        let phone = "";
+        if (text.includes('==')) {
+            const parts = text.split('=='); text = parts[0].trim();
+            phone = parts[1].trim().replace(/\s+/g, '');
+        }
+        const pieces = text.split(/\s+/);
+        if (pieces.length < 2) return null;
+        const price = pieces.pop();
+        let numberPart = ""; let codeParts = [];
+        for (let i = 0; i < pieces.length; i++) {
+            if (/^\d+$/.test(pieces[i])) numberPart += pieces[i];
+            else { codeParts = pieces.slice(i); break; }
+        }
+        const code = codeParts.join(" ").trim();
+        if (!numberPart || !price) return null;
+        return { number: numberPart, code: code, price: price, phone: phone, full: `${numberPart} ${code} ${price}`, addedAt: new Date().toISOString() };
+    }
+
+    function copyAll() {
+        let finalTxt = "";
+        ['تجاري', 'ثنائية', 'ثلاثية', 'رباعية', 'خماسية'].forEach(cat => {
+            const items = numbers.filter(n => (n.category || categorize(n.number, n.code)) === cat);
+            if (items.length > 0) {
+                items.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+                finalTxt += `\n*${cat}*:\n` + items.map(n => `${n.number} ${n.code} ${n.price} ريال`).join('\n') + "\n";
+            }
+        });
+        copyText(finalTxt.trim()); alert("تم نسخ جميع الأرقام مرتبة.");
+    }
+
+    function copyByCategory(catName) {
+        const items = numbers.filter(n => (n.category || categorize(n.number, n.code)) === catName);
+        if (items.length === 0) return alert("لا توجد أرقام.");
+        items.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+        copyText(items.map(n => `${n.number} ${n.code} ${n.price} ريال`).join('\n'));
+        alert(`تم نسخ فئة ${catName}`);
+    }
+
+    function copyFilteredResults() {
+        const query = document.getElementById('searchInput').value.trim().toLowerCase();
+        const catFilter = document.getElementById('categoryFilter').value;
+        const minP = parseFloat(document.getElementById('minPrice').value) || 0;
+        const maxP = parseFloat(document.getElementById('maxPrice').value) || Infinity;
+        let filteredTxt = "";
+        const cats = ['تجاري', 'ثنائية', 'ثلاثية', 'رباعية', 'خماسية'];
+        cats.forEach(cat => {
+            if (catFilter && cat !== catFilter) return;
+            const items = numbers.filter(n => {
+                const isCat = (n.category || categorize(n.number, n.code)) === cat;
+                const priceNum = parseFloat(n.price);
+                let matchesSearch = false;
+                if (!query) matchesSearch = true;
+                else if (/[xyz]/i.test(query)) matchesSearch = (n.pattern === query);
+                else matchesSearch = n.number.toString().includes(query) || n.full.toLowerCase().includes(query);
+                
+                return isCat && matchesSearch && (priceNum >= minP && priceNum <= maxP);
+            });
+            if (items.length > 0) {
+                items.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+                filteredTxt += `\n*${cat}*:\n` + items.map(n => `${n.number} ${n.code} ${n.price} ريال`).join('\n') + "\n";
+            }
+        });
+        if (filteredTxt.trim() === "") { alert("لا توجد نتائج لنسخها"); } 
+        else { copyText(filteredTxt.trim()); alert("تم نسخ النتائج المفلترة بنجاح"); }
+    }
+
+    function resetFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('categoryFilter').value = '';
+        document.getElementById('minPrice').value = '';
+        document.getElementById('maxPrice').value = '';
+        closeQuickSearch();
+        // تأخير بسيط لضمان سلاسة الواجهة
+        requestAnimationFrame(() => {
+            setTimeout(() => renderNumbers(), 10);
+        });
+    }
+
+    function showReminder() {
+        const now = new Date();
+        let reminderItems = numbers.filter(n => {
+            const diffDays = Math.floor((now - new Date(n.addedAt)) / (1000 * 60 * 60 * 24));
+            return diffDays >= 3; 
+        });
+        if (reminderItems.length === 0) return alert("لا توجد أرقام قديمة.");
+        reminderItems.sort(() => Math.random() - 0.5);
+        const selected = reminderItems.slice(0, 15); 
+        currentReminderIDs = selected.map(s => s.addedAt);
+        document.getElementById('reminderListDisplay').innerText = selected.map(n => `${n.number} ${n.code} ${n.price}`).join('\n');
+        document.getElementById('reminderModal').style.display = 'block';
+    }
+
+    function closeReminder() { document.getElementById('reminderModal').style.display = 'none'; }
+    
+    function copyAndResetReminder() {
+        copyText(document.getElementById('reminderListDisplay').innerText);
+        numbers.forEach(n => { if (currentReminderIDs.includes(n.addedAt)) n.addedAt = new Date().toISOString(); });
+        saveNumbers(); renderNumbers(); alert("تم النسخ والتصفير."); closeReminder();
+    }
+
+    function bulkDelete() {
+        const inputArea = document.getElementById('bulkDeleteInput');
+        const targetNumbers = inputArea.value.trim().split(/[\s, \n]+/).filter(item => /^\d+$/.test(item.trim()));
+        if (targetNumbers.length === 0) return;
+        if (confirm(`حذف ${targetNumbers.length} رقم؟`)) {
+            numbers = numbers.filter(item => !targetNumbers.includes(item.number.toString()));
+            saveNumbers(); renderNumbers(); inputArea.value = '';
+        }
+    }
+
+    /* === منطق توليد اللوحات (التصميم) === */
+    const arabicToLatin={ 'ا':'A','ب':'B','ت':'T','ث':'TH','ج':'J','ح':'H','خ':'KH','د':'D','ذ':'TH','ر':'R','ز':'Z','س':'S','ش':'SH','ص':'S','ض':'D','ط':'T','ظ':'Z','ع':'A','غ':'GH','ف':'F','ق':'Q','ك':'K','ل':'L','م':'M','ه':'H','و':'W','ي':'Y','أ':'A','إ':'E','ؤ':'W'};
+
+    document.querySelectorAll('.collage-input').forEach(input => {
+        input.addEventListener('input', function() {
+            const targetId = this.getAttribute('data-target');
+            let rawVal = this.value;
+            if(!rawVal.trim()) { resetPlate(targetId); return; }
+            if (rawVal.includes(' ')) {
+                const nextTarget = parseInt(targetId) + 1;
+                const nextInput = document.getElementById(`input-${nextTarget}`);
+                if (nextInput) { setTimeout(() => nextInput.focus(), 50); }
+            }
+            let cleanVal = rawVal.trim().split('==')[0].split('+')[0].trim();
+            const parts = cleanVal.split(/\s+/);
+            if(parts.length < 3) return;
+            const num = parts[0];
+            const price = parts[parts.length - 1];
+            const codeStr = parts.slice(1, -1).join(""); 
+            document.getElementById(`num-${targetId}`).textContent = num;
+            document.getElementById(`price-${targetId}`).textContent = price + " ر.ع";
+            const charsArray = codeStr.split('');
+            let arLine = '<div class="ar-row">' + charsArray.map(c => `<span>${c}</span>`).join(" ") + '</div>';
+            let enLine = '<div class="en-row">' + charsArray.map(c => `<span>${arabicToLatin[c] || ''}</span>`).join(" ") + '</div>';
+            document.getElementById(`code-${targetId}`).innerHTML = arLine + enLine;
+
+            if (targetId === "4" && parts.length >= 3) {
+                setTimeout(() => {
+                    downloadCollage();
+                }, 500);
+            }
+        });
+    });
+
+    function resetPlate(id) {
+        document.getElementById(`num-${id}`).textContent = "";
+        document.getElementById(`price-${id}`).textContent = "";
+        document.getElementById(`code-${id}`).innerHTML = "";
+    }
+
+    function clearAllDesign() {
+        document.querySelectorAll('.collage-input').forEach(input => {
+            input.value = "";
+            resetPlate(input.getAttribute('data-target'));
+        });
+        document.getElementById('input-1').focus();
+    }
+
+    async function downloadCollage() {
+        const container = document.getElementById('collage-container');
+        const canvas = await html2canvas(container, { useCORS: true, scale: 3 });
+        const link = document.createElement("a");
+        link.download = `AlBadi_Plates_${new Date().getTime()}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+    }
+</script>
+</body>
+</html>
